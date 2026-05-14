@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Password Strength Checker | CyberSec Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #090d13;
+    --surface:  #0f1923;
+    --border:   #1a2f45;
+    --accent:   #00d4ff;
+    --green:    #00ff88;
+    --yellow:   #ffd700;
+    --orange:   #ff8c00;
+    --red:      #ff2d55;
+    --text:     #c8d8e8;
+    --muted:    #4a6080;
+    --mono:     'Share Tech Mono', monospace;
+    --sans:     'Rajdhani', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* animated grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    animation: gridMove 20s linear infinite;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  @keyframes gridMove {
+    0%   { background-position: 0 0; }
+    100% { background-position: 40px 40px; }
+  }
+
+  .card {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 520px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 40px;
+    box-shadow: 0 0 60px rgba(0,212,255,0.05), 0 0 0 1px rgba(0,212,255,0.05);
+  }
+
+  /* corner decorations */
+  .card::before, .card::after {
+    content: '';
+    position: absolute;
+    width: 16px; height: 16px;
+    border-color: var(--accent);
+    border-style: solid;
+  }
+  .card::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+  .card::after  { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+  .badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    border: 1px solid rgba(0,212,255,0.3);
+    padding: 3px 10px;
+    border-radius: 2px;
+    letter-spacing: 2px;
+    margin-bottom: 16px;
+    background: rgba(0,212,255,0.05);
+  }
+
+  h1 {
+    font-family: var(--sans);
+    font-size: 28px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: 1px;
+    line-height: 1.2;
+    margin-bottom: 6px;
+  }
+
+  h1 span { color: var(--accent); }
+
+  .subtitle {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 32px;
+    letter-spacing: 1px;
+  }
+
+  .input-wrap {
+    position: relative;
+    margin-bottom: 24px;
+  }
+
+  .input-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  #passwordInput {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 14px 48px 14px 16px;
+    font-family: var(--mono);
+    font-size: 16px;
+    color: #fff;
+    outline: none;
+    transition: border-color 0.2s;
+    letter-spacing: 2px;
+  }
+
+  #passwordInput:focus { border-color: var(--accent); }
+  #passwordInput::placeholder { color: var(--muted); letter-spacing: 1px; font-size: 13px; }
+
+  .toggle-btn {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 18px;
+    transition: color 0.2s;
+    line-height: 1;
+  }
+  .toggle-btn:hover { color: var(--accent); }
+
+  /* strength bar */
+  .bar-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .bar-label span:first-child {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+  }
+
+  #strengthText {
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    transition: color 0.3s;
+    color: var(--muted);
+  }
+
+  .bar-track {
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 28px;
+  }
+
+  #strengthBar {
+    height: 100%;
+    width: 0%;
+    border-radius: 3px;
+    transition: width 0.4s cubic-bezier(.4,0,.2,1), background 0.3s;
+    background: var(--muted);
+  }
+
+  /* checklist */
+  .checks-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    margin-bottom: 12px;
+  }
+
+  .checks {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 28px;
+  }
+
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    transition: color 0.25s;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    background: var(--bg);
+  }
+
+  .check-item.pass {
+    color: var(--green);
+    border-color: rgba(0,255,136,0.15);
+    background: rgba(0,255,136,0.04);
+  }
+
+  .check-item.fail {
+    color: var(--red);
+    border-color: rgba(255,45,85,0.15);
+    background: rgba(255,45,85,0.04);
+  }
+
+  .check-icon {
+    font-size: 14px;
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+
+  /* tip box */
+  #tipBox {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 3px;
+    padding: 12px 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    min-height: 44px;
+    transition: all 0.3s;
+    margin-bottom: 24px;
+    letter-spacing: 0.5px;
+    line-height: 1.6;
+  }
+
+  /* clear button */
+  #clearBtn {
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    letter-spacing: 2px;
+    transition: all 0.2s;
+  }
+  #clearBtn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(0,212,255,0.04);
+  }
+
+  .footer {
+    margin-top: 28px;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    position: relative;
+    z-index: 1;
+  }
+  .footer a { color: var(--accent); text-decoration: none; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.4; }
+  }
+  .scanning { animation: pulse 1s ease-in-out infinite; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="badge">// CYBERSEC TOOL v1.0</div>
+  <h1>Password <span>Strength</span><br>Checker</h1>
+  <p class="subtitle">[ REAL-TIME SECURITY ANALYSIS ]</p>
+
+  <div class="input-wrap">
+    <label class="input-label" for="passwordInput">// ENTER PASSWORD</label>
+    <input type="password" id="passwordInput" placeholder="Type your password here..." autocomplete="off" spellcheck="false">
+    <button class="toggle-btn" id="toggleBtn" title="Show/hide password">??</button>
+  </div>
+
+  <div class="bar-label">
+    <span>// STRENGTH</span>
+    <span id="strengthText">WAITING...</span>
+  </div>
+  <div class="bar-track">
+    <div id="strengthBar"></div>
+  </div>
+
+  <div class="checks-title">// SECURITY CHECKS</div>
+  <div class="checks">
+    <div class="check-item" id="c-length">
+      <span class="check-icon">?</span>
+      <span>8+ chars</span>
+    </div>
+    <div class="check-item" id="c-length12">
+      <span class="check-icon">?</span>
+      <span>12+ chars</span>
+    </div>
+    <div class="check-item" id="c-upper">
+      <span class="check-icon">?</span>
+      <span>Uppercase A-Z</span>
+    </div>
+    <div class="check-item" id="c-lower">
+      <span class="check-icon">?</span>
+      <span>Lowercase a-z</span>
+    </div>
+    <div class="check-item" id="c-number">
+      <span class="check-icon">?</span>
+      <span>Numbers 0-9</span>
+    </div>
+    <div class="check-item" id="c-symbol">
+      <span class="check-icon">?</span>
+      <span>Symbols !@#$</span>
+    </div>
+    <div class="check-item" id="c-common" style="grid-column: span 2;">
+      <span class="check-icon">?</span>
+      <span>Not a common password</span>
+    </div>
+  </div>
+
+  <div id="tipBox">// Waiting for input...</div>
+
+  <button id="clearBtn" onclick="clearAll()">[ CLEAR ]</button>
+</div>
+
+<div class="footer">
+  Built by <a href="#">[Your Name]</a> &nbsp;|&nbsp;
+  Cybersecurity Portfolio &nbsp;|&nbsp;
+  <a href="#">github.com/yourusername</a>
+</div>
+
+<script>
+  const COMMON = ["password","123456","qwerty","abc123","letmein","welcome","monkey","password1","12345678","iloveyou","admin","login","111111","sunshine","shadow"];
+
+  const input   = document.getElementById('passwordInput');
+  const bar     = document.getElementById('strengthBar');
+  const text    = document.getElementById('strengthText');
+  const tipBox  = document.getElementById('tipBox');
+  const toggleBtn = document.getElementById('toggleBtn');
+
+  const checks = {
+    length:   document.getElementById('c-length'),
+    length12: document.getElementById('c-length12'),
+    upper:    document.getElementById('c-upper'),
+    lower:    document.getElementById('c-lower'),
+    number:   document.getElementById('c-number'),
+    symbol:   document.getElementById('c-symbol'),
+    common:   document.getElementById('c-common'),
+  };
+
+  function setCheck(el, pass) {
+    el.classList.toggle('pass', pass);
+    el.classList.toggle('fail', !pass);
+    el.querySelector('.check-icon').textContent = pass ? '?' : '?';
+  }
+
+  function resetChecks() {
+    Object.values(checks).forEach(el => {
+      el.classList.remove('pass','fail');
+      el.querySelector('.check-icon').textContent = '?';
+    });
+  }
+
+  input.addEventListener('input', () => {
+    const pwd = input.value;
+
+    if (!pwd) {
+      resetChecks();
+      bar.style.width = '0%';
+      bar.style.background = 'var(--muted)';
+      text.textContent = 'WAITING...';
+      text.style.color = 'var(--muted)';
+      tipBox.textContent = '// Waiting for input...';
+      tipBox.style.borderLeftColor = 'var(--accent)';
+      return;
+    }
+
+    const hasLen    = pwd.length >= 8;
+    const hasLen12  = pwd.length >= 12;
+    const hasUpper  = /[A-Z]/.test(pwd);
+    const hasLower  = /[a-z]/.test(pwd);
+    const hasNumber = /[0-9]/.test(pwd);
+    const hasSymbol = /[!@#$%^&*(),.?":{}|<>_\-]/.test(pwd);
+    const notCommon = !COMMON.includes(pwd.toLowerCase());
+
+    setCheck(checks.length,   hasLen);
+    setCheck(checks.length12, hasLen12);
+    setCheck(checks.upper,    hasUpper);
+    setCheck(checks.lower,    hasLower);
+    setCheck(checks.number,   hasNumber);
+    setCheck(checks.symbol,   hasSymbol);
+    setCheck(checks.common,   notCommon);
+
+    let score = 0;
+    if (hasLen)    score += 1;
+    if (hasLen12)  score += 1;
+    if (hasUpper)  score += 1;
+    if (hasLower)  score += 1;
+    if (hasNumber) score += 1;
+    if (hasSymbol) score += 2;
+    if (!notCommon) score = 0;
+
+    const levels = [
+      { min:0, max:1, label:'VERY WEAK',    color:'var(--red)',    pct:'14%',  tip:'// This password is dangerously weak. Add letters, numbers and symbols.' },
+      { min:2, max:2, label:'WEAK',         color:'var(--orange)', pct:'28%',  tip:'// Weak password. Make it longer and add symbols like !@#$%' },
+      { min:3, max:3, label:'FAIR',         color:'var(--yellow)', pct:'50%',  tip:'// Getting better! Add symbols and make it 12+ characters.' },
+      { min:4, max:5, label:'STRONG',       color:'var(--accent)', pct:'75%',  tip:'// Strong password! Add symbols to make it even better.' },
+      { min:6, max:7, label:'VERY STRONG',  color:'var(--green)',  pct:'100%', tip:'// Excellent! This is a very secure password. Save it safely.' },
+    ];
+
+    const level = levels.find(l => score >= l.min && score <= l.max) || levels[0];
+
+    bar.style.width      = level.pct;
+    bar.style.background = level.color;
+    text.textContent     = level.label;
+    text.style.color     = level.color;
+    tipBox.textContent   = level.tip;
+    tipBox.style.borderLeftColor = level.color;
+  });
+
+  // toggle show/hide
+  let shown = false;
+  toggleBtn.addEventListener('click', () => {
+    shown = !shown;
+    input.type = shown ? 'text' : 'password';
+    toggleBtn.textContent = shown ? '??' : '??';
+  });
+
+  function clearAll() {
+    input.value = '';
+    input.dispatchEvent(new Event('input'));
+    input.focus();
+  }
+</script>
+</body>
+</html>
